@@ -18,3 +18,9 @@
 兩款 TTF 標示 Arphic Public License。保留 [英文授權](licenses/english/ARPHICPL.TXT)、[中文授權](licenses/zh_TW/ARPHICPL.TXT)、[Make Me a Hanzi 聲明](licenses/MakeMeAHanzi-COPYING.txt)及 [AnimCJK 聲明](licenses/AnimCJK-COPYING.txt)。這裡未主張整份專案適用同一授權。完整權利鏈與各檔修改聲明仍需核實，未取得可確認的 SIL Open Font License 再授權依據。
 
 請從能區分大小寫的環境處理 font_dataset，避免原名字稿互相覆蓋。
+
+## 網頁展示用字型
+
+2026-12-16 由本倉庫兩款完整 TTF 各取首頁詩文及題字的 108 個字元，另製同名 WOFF2，字型內部名稱加上 Preview。保留原字形輪廓、字寬及文鼎公眾授權資訊，來源與限制同上。試排用字若變動，須重新製作網頁字型。瀏覽器無法載入 WOFF2 時會嘗試完整 TTF。
+
+題字配對另存為同版資料夾中的 showcase.json，取自原始分頁。字卡仍以原始分頁及字稿為準。

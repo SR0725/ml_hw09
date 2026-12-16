@@ -42,6 +42,7 @@
     // Read page bundles by index so A.svg and a.svg stay distinct on macOS.
     const locations = new Map();
     const batches = new Map();
+    let showcase = {};
 
     function relativeAssetUrl(path) {
         return "./" + path.split("/").map(encodeURIComponent).join("/");
@@ -63,7 +64,7 @@
                 [config.neatFolder, config.roughFolder].forEach((folder, side) => {
                     const path = [config.datasetPath, title, folder, file].join("/");
                     paths.push(path);
-                    locations.set(path, {url, row: j % PAGE_SIZE, side});
+                    locations.set(path, {url, row: j % PAGE_SIZE, side, key: `${i}:${j}`});
                 });
             });
         });
@@ -136,7 +137,9 @@
     }
 
     async function getSvgText(path) {
-        const {url, row, side} = locations.get(path);
+        const {url, row, side, key} = locations.get(path);
+        // Title characters would otherwise download many entire 100-character pages.
+        if (showcase[key]) return showcase[key][side];
         if (!batches.has(url)) {
             batches.set(url, readJSON(url).catch(error => {
                 batches.delete(url);
@@ -239,7 +242,9 @@
         const results = await Promise.allSettled(config.fonts.map(file => {
             const family = file.replace(/\.[^.]+$/, "");
             const url = relativeAssetUrl(config.fontPath + "/" + file);
-            return new FontFace(family, 'url("' + url + '")').load();
+            const preview = relativeAssetUrl(config.fontPath + "/" + family + ".woff2");
+            const sources = `url("${preview}") format("woff2"), url("${url}") format("truetype")`;
+            return new FontFace(family, sources).load();
         }));
 
         select.replaceChildren();
@@ -744,11 +749,13 @@
         try {
             if (!config) throw new Error("找不到 config.js，請確認它位於 index.html 同一層目錄。");
             setStatus("正在載入試排字型…");
-            await initFontSelector();
+            const fonts = initFontSelector();
             if (!config.datasetSha256) {
                 setStatus("新版字稿尚未匯入，目前僅提供字型試排。");
                 return;
             }
+            const titles = readJSON("./data/" + config.datasetSha256.slice(0, 12) + "/showcase.json")
+                .catch(() => ({}));
             setStatus("正在讀取字稿清單…");
             const paths = await readDatasetManifest();
             document.querySelector(".subtitle").hidden = false;
@@ -756,7 +763,12 @@
             pairedByCategory = buildPairs(paths);
             populateCategorySelect();
             setStatus(`找到 ${pairedByCategory.size} 種字體種類，正在載入展示內容…`);
-            await loadSelectedCategory();
+            const first = pairedByCategory.get(categorySelect.value)[0];
+            // Warm the existing page cache while the small title bundle loads.
+            categorySelect.disabled = true;
+            getSvgText(first.source).catch(() => {}); // Normal rendering retries on failure.
+            showcase = await titles;
+            await Promise.all([fonts, loadSelectedCategory()]);
         } catch (error) {
             console.error(error);
             setStatus("載入失敗", error.message);
